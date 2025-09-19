@@ -1,0 +1,102 @@
+# Dependency directories
+node_modules/
+venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+
+# Build output directories
+dist/
+build/
+out/
+
+# Environment files (except template/example files)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.production
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Editor directories and files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Database and data files
+*.sqlite
+*.db
+postgres_data/
+data/uploads/
+data/processed/
+
+# Compiled files
+*.pyc
+*.pyo
+*.pyd
+*.so
+*.dll
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+*.swo
+
+# Backup files
+*.backup
+*.bkp
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Frontend specific
+frontend/.pnp
+frontend/.pnp.js
+frontend/coverage/
+frontend/build/
+
+# Backend specific
+backend/dist/
+backend/*.js
+backend/*.js.map
+
+# Python specific
+*.egg-info/
+.eggs/
+*.egg
+
+# Testing
+.coverage
+htmlcov/
+.tox/
+
+# Caches and temporary files
+.cache/
+.temp/
+
+# Secrets and sensitive information
+secrets/
+*.pem
+*.key
+
+# Project-specific ignores
+normalization_cache.db

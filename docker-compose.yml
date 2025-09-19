@@ -1,0 +1,90 @@
+services:
+  postgres:
+    image: ankane/pgvector:latest
+    container_name: c2l_postgres
+    environment:
+      POSTGRES_DB: c2lconsult
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: c2lconsult_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d
+    networks:
+      - c2l_network
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: c2l_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@c2lconsult.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    networks:
+      - c2l_network
+
+  python_backend:
+    build:
+      context: ./python
+      dockerfile: Dockerfile
+    container_name: c2l_python_backend
+    environment:
+      - DATABASE_URL=postgresql://postgres:c2lconsult_pass@postgres:5432/c2lconsult
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}
+      - DEEPSEEK_API_ENDPOINT=${DEEPSEEK_API_ENDPOINT}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+    volumes:
+      - ./python:/app
+      - ./python/data:/app/data
+    networks:
+      - c2l_network
+
+  elysia_backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: c2l_elysia_backend
+    environment:
+      - DATABASE_URL=postgresql://postgres:c2lconsult_pass@postgres:5432/c2lconsult
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+      - python_backend
+    volumes:
+      - ./backend:/app
+    networks:
+      - c2l_network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: c2l_frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - elysia_backend
+      - python_backend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    networks:
+      - c2l_network
+
+volumes:
+  postgres_data:
+  python_data:
+  backend_data:
+  frontend_data:
+
+networks:
+  c2l_network:
+    driver: bridge

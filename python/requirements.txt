@@ -1,0 +1,46 @@
+# Core Python Libraries
+fastapi==0.109.0
+uvicorn==0.27.0
+python-multipart==0.0.9
+
+# Data Processing
+pandas==2.2.0
+openpyxl==3.1.2
+numpy==1.26.3
+
+# Database
+sqlalchemy==2.0.25
+psycopg2-binary==2.9.9
+sqlite3
+
+# LLM and AI
+openai==1.12.0
+sentence-transformers==2.3.1
+pgvector==0.2.0
+
+# Vector Embeddings
+torch==2.1.2
+transformers==4.37.2
+
+# API and Networking
+requests==2.31.0
+httpx==0.26.0
+
+# Utilities
+pydantic==2.6.1
+python-dotenv==1.0.0
+
+# Logging and Debugging
+loguru==0.7.2
+
+# Testing
+pytest==7.4.4
+pytest-asyncio==0.23.3
+
+# Optional: For advanced data manipulation
+polars==0.20.6
+
+# Development Tools
+black==24.1.1
+isort==5.13.2
+mypy==1.8.0
