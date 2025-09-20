@@ -1,69 +1,34 @@
-# React + TypeScript + Vite
+# 🫖 The TEA Stack
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Welcome to the most minimal stack out there. This stack makes static site generation a breeze.
 
-Currently, two official plugins are available:
+## 🧰 Tools
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+This project uses the following frameworks:
 
-## Expanding the ESLint configuration
+- [TailwindCSS](https://tailwindcss.com/)
+- [Eleventy](https://www.11ty.dev/)
+- [Alpine.js](https://alpinejs.dev/)
+- [Vite](https://vitejs.dev)
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## ⭐️ Requirements
 
-```js
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- [Node](https://nodejs.org/en/)
+- [NVM](https://github.com/nvm-sh/nvm)
 
-      // Remove tseslint.configs.recommended and replace with this
-      ...tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      ...tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      ...tseslint.configs.stylisticTypeChecked,
+## 🛠 Getting Started
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+- `nvm use` to switch to the valid node version
+- `npm i` to build that big ol' `node_modules` folder
+- `npm run dev` to boot up a live-reloading dev server
+- `npm run build` to build your production-ready site
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Feel free to peep the `package.json` file to see all available scripts and packages being utilized.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### 🔥 Tip:
 
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Running `npm run build && npx serve dist` will boot up a local server of your production site to preview before deployment.
+
+### 👋🏻 Thank you!
+
+I appreciate you taking time to check out the TEA stack, Please leave a star and share it if you found it useful!
