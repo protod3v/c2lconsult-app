@@ -59,17 +59,14 @@ def generate_sample_sales_data():
         
         # Suppliers sheet
         suppliers_df = df[['Supplier']].drop_duplicates()
-        suppliers_df['Contact'] = [
-            'John Doe', 
-            'Jane Smith', 
-            'Mike Johnson', 
-            'Sarah Williams'
-        ]
+        suppliers_list = ['Local Winery', 'Craft Brewery', 'Distillery Co.', 'Regional Wines', 'Artisan Spirits']
+        suppliers_df['Contact'] = ['John Doe', 'Jane Smith', 'Mike Johnson', 'Sarah Williams', 'Alex Brown']
         suppliers_df['Email'] = [
             'john@supplier.com', 
             'jane@supplier.com', 
             'mike@supplier.com', 
-            'sarah@supplier.com'
+            'sarah@supplier.com',
+            'alex@supplier.com'
         ]
         suppliers_df.to_excel(writer, sheet_name='Suppliers', index=False)
 

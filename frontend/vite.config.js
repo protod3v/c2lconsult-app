@@ -7,6 +7,15 @@ export default {
     tailwindcss()
   ],
   publicDir: false,
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+        secure: false,
+      }
+    }
+  },
 	build: {
 		outDir: './dist/assets',
 		assetsDir: '',

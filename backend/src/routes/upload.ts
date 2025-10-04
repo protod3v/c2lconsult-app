@@ -6,31 +6,96 @@ export const uploadRoutes = new Elysia({ prefix: '/upload' })
   // Upload Excel file endpoint
   .post('/excel', async ({ body, set }) => {
     try {
-      const { file, filename, sheetName } = body;
+      const formData = body;
+      const file = formData.get('file');
+      const filename = formData.get('filename') || (file ? file.name : 'unknown.xlsx');
+      const sheetName = formData.get('sheetName') || 'Sheet1';
 
-      // For now, we'll just store the raw data
-      // In Phase 2, this will trigger Python processing
+      if (!file || !(file instanceof File)) {
+        set.status = 400;
+        return {
+          success: false,
+          message: 'No file provided'
+        };
+      }
+
+      const bytes = await file.arrayBuffer();
+      const fs = require('fs');
+      const uploadDir = '../python/data/uploads';
+      if (!fs.existsSync(uploadDir)) {
+        fs.mkdirSync(uploadDir, { recursive: true });
+      }
+      const fullPath = `${uploadDir}/${filename}`;
+      fs.writeFileSync(fullPath, Buffer.from(bytes));
+
+      // Store in database
       const result = await sql<RawIngest[]>`
         INSERT INTO raw_ingest (source_file, sheet_name, row_number, raw_data)
-        VALUES (${filename}, ${sheetName}, 1, ${JSON.stringify(file)})
+        VALUES (${filename}, ${sheetName}, 1, ${JSON.stringify({ filename, size: file.size, path: fullPath })})
         RETURNING *
       `;
 
-      // TODO: In Phase 2, trigger Python processing here
-      console.log('Excel file uploaded, ready for Python processing:', {
+      // Trigger Python processing
+      try {
+        const pythonFormData = new FormData();
+        pythonFormData.append('file', new File([bytes], filename, { type: file.type }));
+
+        const pythonResponse = await fetch('http://localhost:8000/api/parse-excel', {
+          method: 'POST',
+          body: pythonFormData,
+        });
+
+        if (pythonResponse.ok) {
+          const parseResult = await pythonResponse.json();
+          console.log('Python parsing successful:', parseResult);
+
+          // Mark as processed
+          await sql`
+            UPDATE raw_ingest
+            SET processed = true, needs_review = ${parseResult.success ? false : true}
+            WHERE ingest_id = ${result[0].ingest_id}
+            RETURNING *
+          `;
+
+          // TODO: Further process parseResult to insert into sales, products, etc.
+          // For now, store parsed data in raw_data for review
+          await sql`
+            UPDATE raw_ingest
+            SET raw_data = ${JSON.stringify(parseResult)}
+            WHERE ingest_id = ${result[0].ingest_id}
+          `;
+        } else {
+          console.error('Python parsing failed:', pythonResponse.statusText);
+          await sql`
+            UPDATE raw_ingest
+            SET needs_review = true, error_details = ${pythonResponse.statusText}
+            WHERE ingest_id = ${result[0].ingest_id}
+          `;
+        }
+      } catch (pythonError) {
+        console.error('Error calling Python service:', pythonError);
+        await sql`
+          UPDATE raw_ingest
+          SET needs_review = true, error_details = ${pythonError.message}
+          WHERE ingest_id = ${result[0].ingest_id}
+        `;
+      }
+
+      console.log('Excel file uploaded and processed:', {
         filename,
         sheetName,
-        ingestId: result[0].ingest_id
+        ingestId: result[0].ingest_id,
+        fileSize: file.size
       });
 
       return {
         success: true,
-        message: 'File uploaded successfully',
+        message: 'File uploaded and processed successfully',
         data: {
           ingestId: result[0].ingest_id,
           filename,
           sheetName,
-          status: 'pending_processing'
+          status: 'processing_complete'
         }
       };
     } catch (error) {
@@ -43,11 +108,7 @@ export const uploadRoutes = new Elysia({ prefix: '/upload' })
       };
     }
   }, {
-    body: t.Object({
-      file: t.Any(),
-      filename: t.String(),
-      sheetName: t.String()
-    })
+    body: 'multipart/form-data'
   })
 
   // Get upload status

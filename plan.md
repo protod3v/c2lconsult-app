@@ -31,8 +31,3 @@ psql 'postgresql://neondb_owner:npg_j9rp0uYCbMcs@ep-lively-forest-addp8hab-poole
 
 1.  Install dependencies: `cd backend && bun install`
 2.  Run the server: `bun run dev`
-
-### React Frontend
-
-1.  Install dependencies: `cd frontend && bun install`
-2.  Run the development server: `bun run dev`

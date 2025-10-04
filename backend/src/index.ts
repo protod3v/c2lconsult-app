@@ -20,7 +20,7 @@ const app = new Elysia()
     status: 'ok',
     timestamp: new Date().toISOString(),
   }))
-  .listen(process.env.PORT || 8080);
+  .listen(process.env.PORT || 8081);
 
 console.log(
   `🦊 Elysia is running at http://${app.server?.hostname}:${app.server?.port}`

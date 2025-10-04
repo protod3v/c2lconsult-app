@@ -1,23 +1,16 @@
 import postgres from 'postgres';
+import dotenv from 'dotenv';
 
-// Database connection configuration
-const dbConfig = {
-  host: process.env.DB_HOST || 'localhost',
-  port: parseInt(process.env.DB_PORT || '25060'),
-  database: process.env.DB_NAME || 'defaultdb',
-  username: process.env.DB_USER || 'doadmin',
-  password: process.env.DB_PASSWORD || 'c2lconsult_pass',
-  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
-};
+dotenv.config({ path: '../.env.local' });
 
-// Create database connection
-const sql = postgres({
-  host: dbConfig.host,
-  port: dbConfig.port,
-  database: dbConfig.database,
-  username: dbConfig.username,
-  password: dbConfig.password,
-  ssl: dbConfig.ssl,
+// Use DATABASE_URL directly
+const DATABASE_URL = process.env.DATABASE_URL;
+if (!DATABASE_URL) {
+  throw new Error('DATABASE_URL is required but not found in .env.local');
+}
+
+// Create database connection using the connection string
+const sql = postgres(DATABASE_URL, {
   max: 10, // Maximum number of connections
   idle_timeout: 30, // Close idle connections after 30 seconds
   connect_timeout: 30, // Connection timeout in seconds

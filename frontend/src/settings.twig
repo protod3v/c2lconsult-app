@@ -1,0 +1,163 @@
+---
+title: 'Settings'
+---
+
+{% extends "_includes/layout.twig" %}
+
+{% block body %}
+  <main class="container mx-auto py-8 px-4" x-data="settingsComponent()">
+    <div class="prose max-w-none mb-8">
+      <h1>Settings</h1>
+      <p>Configure your application preferences and settings.</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <!-- Appearance Settings -->
+      <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+          <h2 class="card-title">Appearance</h2>
+          <div class="form-control">
+            <label class="label">
+              <span class="label-text">Theme</span>
+            </label>
+            <select x-model="selectedTheme" @change="changeTheme()" class="select select-bordered">
+              <option value="corporate">Corporate</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+              <option value="cupcake">Cupcake</option>
+              <option value="bumblebee">Bumblebee</option>
+              <option value="emerald">Emerald</option>
+              <option value="synthwave">Synthwave</option>
+              <option value="retro">Retro</option>
+              <option value="cyberpunk">Cyberpunk</option>
+              <option value="valentine">Valentine</option>
+              <option value="halloween">Halloween</option>
+              <option value="garden">Garden</option>
+              <option value="forest">Forest</option>
+              <option value="aqua">Aqua</option>
+              <option value="lofi">Lofi</option>
+              <option value="pastel">Pastel</option>
+              <option value="fantasy">Fantasy</option>
+              <option value="wireframe">Wireframe</option>
+              <option value="black">Black</option>
+              <option value="luxury">Luxury</option>
+              <option value="dracula">Dracula</option>
+              <option value="cmyk">CMYK</option>
+              <option value="autumn">Autumn</option>
+              <option value="business">Business</option>
+              <option value="acid">Acid</option>
+              <option value="lemonade">Lemonade</option>
+              <option value="night">Night</option>
+              <option value="coffee">Coffee</option>
+              <option value="winter">Winter</option>
+            </select>
+          </div>
+          <div class="form-control mt-4">
+            <label class="label cursor-pointer">
+              <span class="label-text">Compact Mode</span>
+              <input type="checkbox" x-model="compactMode" @change="saveSettings()" class="checkbox checkbox-primary" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data Settings -->
+      <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+          <h2 class="card-title">Data Processing</h2>
+          <div class="form-control">
+            <label class="label">
+              <span class="label-text">Default Processing Timeout (minutes)</span>
+            </label>
+            <input type="number" x-model="processingTimeout" @change="saveSettings()" min="1" max="60" class="input input-bordered" />
+          </div>
+          <div class="form-control mt-4">
+            <label class="label cursor-pointer">
+              <span class="label-text">Auto-approve high confidence suggestions (>90%)</span>
+              <input type="checkbox" x-model="autoApprove" @change="saveSettings()" class="checkbox checkbox-primary" />
+            </label>
+          </div>
+          <div class="form-control mt-4">
+            <label class="label cursor-pointer">
+              <span class="label-text">Enable email notifications for processing completion</span>
+              <input type="checkbox" x-model="emailNotifications" @change="saveSettings()" class="checkbox checkbox-primary" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- User Preferences -->
+      <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+          <h2 class="card-title">User Preferences</h2>
+          <div class="form-control">
+            <label class="label">
+              <span class="label-text">Default Dashboard View</span>
+            </label>
+            <select x-model="defaultView" @change="saveSettings()" class="select select-bordered">
+              <option value="dashboard">Dashboard</option>
+              <option value="data-review">Data Review</option>
+              <option value="analytics">Analytics</option>
+              <option value="uploads">Uploads</option>
+            </select>
+          </div>
+          <div class="form-control mt-4">
+            <label class="label">
+              <span class="label-text">Items per page</span>
+            </label>
+            <select x-model="itemsPerPage" @change="saveSettings()" class="select select-bordered">
+              <option value="10">10</option>
+              <option value="25">25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </div>
+          <div class="form-control mt-4">
+            <label class="label cursor-pointer">
+              <span class="label-text">Show tooltips</span>
+              <input type="checkbox" x-model="showTooltips" @change="saveSettings()" class="checkbox checkbox-primary" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- System Information -->
+      <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+          <h2 class="card-title">System Information</h2>
+          <div class="space-y-2">
+            <div class="flex justify-between">
+              <span>Version:</span>
+              <span class="font-mono">1.0.0</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Environment:</span>
+              <span class="font-mono" x-text="environment"></span>
+            </div>
+            <div class="flex justify-between">
+              <span>Last Updated:</span>
+              <span class="font-mono" x-text="new Date().toLocaleDateString()"></span>
+            </div>
+          </div>
+          <div class="card-actions justify-end mt-4">
+            <button @click="clearCache()" class="btn btn-outline btn-warning">Clear Cache</button>
+            <button @click="resetSettings()" class="btn btn-outline btn-error">Reset to Defaults</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Save Status -->
+    <div class="toast toast-top toast-end">
+      <div x-show="saveStatus === 'saving'" class="alert alert-info">
+        <span>Saving settings...</span>
+      </div>
+      <div x-show="saveStatus === 'saved'" class="alert alert-success">
+        <span>Settings saved successfully!</span>
+      </div>
+      <div x-show="saveStatus === 'error'" class="alert alert-error">
+        <span>Failed to save settings</span>
+      </div>
+    </div>
+  </main>
+{% endblock %}

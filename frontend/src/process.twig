@@ -1,0 +1,185 @@
+---
+title: 'Processing'
+---
+
+{% extends "_includes/layout.twig" %}
+
+{% block body %}
+  <main class="container mx-auto py-8 px-4" x-data="processingComponent()">
+    <div class="prose max-w-none mb-8">
+      <h1>Data Processing</h1>
+      <p>Monitor processing status, trigger data processing, and review normalization suggestions.</p>
+    </div>
+
+    <div class="tabs tabs-boxed mb-6">
+      <a class="tab" :class="{ 'tab-active': activeTab === 'status' }" @click="setTab('status')">Processing Status</a>
+      <a class="tab" :class="{ 'tab-active': activeTab === 'suggestions' }" @click="setTab('suggestions')">Review Suggestions</a>
+      <a class="tab" :class="{ 'tab-active': activeTab === 'stats' }" @click="setTab('stats')">Processing Stats</a>
+    </div>
+
+    <!-- Processing Status Tab -->
+    <div x-show="activeTab === 'status'" x-transition>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div class="card bg-base-100 shadow-xl">
+          <div class="card-body text-center">
+            <h2 class="card-title justify-center">Total Uploads</h2>
+            <div class="text-3xl font-bold text-primary" x-text="stats?.total_uploads || '...'"></div>
+          </div>
+        </div>
+        <div class="card bg-base-100 shadow-xl">
+          <div class="card-body text-center">
+            <h2 class="card-title justify-center">Processed</h2>
+            <div class="text-3xl font-bold text-success" x-text="stats?.processed || '...'"></div>
+          </div>
+        </div>
+        <div class="card bg-base-100 shadow-xl">
+          <div class="card-body text-center">
+            <h2 class="card-title justify-center">Needs Review</h2>
+            <div class="text-3xl font-bold text-warning" x-text="stats?.needs_review || '...'"></div>
+          </div>
+        </div>
+        <div class="card bg-base-100 shadow-xl">
+          <div class="card-body text-center">
+            <h2 class="card-title justify-center">Pending</h2>
+            <div class="text-3xl font-bold text-neutral" x-text="stats?.pending || '...'"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+          <h2 class="card-title">Recent Uploads</h2>
+          <div x-show="!uploads || uploads.length === 0" class="text-center py-8">
+            <span class="loading loading-spinner loading-lg"></span>
+          </div>
+          <div x-show="uploads && uploads.length > 0" class="overflow-x-auto">
+            <table class="table table-zebra">
+              <thead>
+                <tr>
+                  <th>File</th>
+                  <th>Status</th>
+                  <th>Uploaded</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="upload in uploads" :key="upload.ingest_id">
+                  <tr>
+                    <td x-text="upload.source_file"></td>
+                    <td>
+                      <span class="badge" :class="{
+                        'badge-success': upload.processed && !upload.needs_review,
+                        'badge-warning': upload.needs_review,
+                        'badge-neutral': !upload.processed
+                      }" x-text="getStatusText(upload)"></span>
+                    </td>
+                    <td x-text="new Date(upload.created_at).toLocaleDateString()"></td>
+                    <td>
+                      <button x-show="!upload.processed" @click="triggerProcessing(upload.ingest_id)" class="btn btn-sm btn-primary">Process</button>
+                      <button x-show="upload.processed" @click="checkStatus(upload.ingest_id)" class="btn btn-sm btn-ghost">Check Status</button>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Review Suggestions Tab -->
+    <div x-show="activeTab === 'suggestions'" x-transition>
+      <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+          <h2 class="card-title">Normalization Suggestions</h2>
+          <p class="mb-4">Review and approve/reject suggestions for data normalization.</p>
+          <div x-show="!suggestions || suggestions.suggestions.length === 0" class="text-center py-8">
+            <span class="loading loading-spinner loading-lg"></span>
+          </div>
+          <div x-show="suggestions && suggestions.suggestions.length > 0" class="space-y-4">
+            <template x-for="suggestion in suggestions.suggestions" :key="suggestion.suggestion_id">
+              <div class="card bg-base-200">
+                <div class="card-body">
+                  <div class="flex justify-between items-start mb-2">
+                    <div>
+                      <h3 class="card-title text-base">Suggestion #<span x-text="suggestion.suggestion_id"></span></h3>
+                      <p class="text-sm opacity-70" x-text="suggestion.source_file + ' - Row ' + suggestion.row_number"></p>
+                    </div>
+                    <div class="badge" :class="{
+                      'badge-success': suggestion.confidence_score > 0.8,
+                      'badge-warning': suggestion.confidence_score > 0.6,
+                      'badge-error': suggestion.confidence_score <= 0.6
+                    }" x-text="(suggestion.confidence_score * 100).toFixed(1) + '%'"></div>
+                  </div>
+                  <div class="bg-base-100 p-3 rounded mb-3">
+                    <p class="font-semibold">Original:</p>
+                    <p x-text="suggestion.original_value"></p>
+                    <p class="font-semibold mt-2">Suggested:</p>
+                    <p x-text="suggestion.suggested_value"></p>
+                  </div>
+                  <div class="flex gap-2">
+                    <button @click="reviewSuggestion(suggestion.suggestion_id, true)" class="btn btn-sm btn-success">Approve</button>
+                    <button @click="reviewSuggestion(suggestion.suggestion_id, false)" class="btn btn-sm btn-error">Reject</button>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+          <div x-show="suggestions && suggestions.pagination.total > suggestions.suggestions.length" class="mt-4 text-center">
+            <button @click="loadMoreSuggestions()" class="btn btn-outline">Load More</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Processing Stats Tab -->
+    <div x-show="activeTab === 'stats'" x-transition>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="card bg-base-100 shadow-xl">
+          <div class="card-body">
+            <h2 class="card-title">Suggestion Statistics</h2>
+            <div class="stats stats-vertical lg:stats-horizontal shadow">
+              <div class="stat">
+                <div class="stat-title">Total Suggestions</div>
+                <div class="stat-value" x-text="stats?.total_suggestions || '...'"></div>
+              </div>
+              <div class="stat">
+                <div class="stat-title">Approved</div>
+                <div class="stat-value text-success" x-text="stats?.approved_suggestions || '...'"></div>
+              </div>
+              <div class="stat">
+                <div class="stat-title">Rejected</div>
+                <div class="stat-value text-error" x-text="stats?.rejected_suggestions || '...'"></div>
+              </div>
+              <div class="stat">
+                <div class="stat-title">Pending</div>
+                <div class="stat-value text-warning" x-text="stats?.pending_suggestions || '...'"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card bg-base-100 shadow-xl">
+          <div class="card-body">
+            <h2 class="card-title">Processing Overview</h2>
+            <div class="space-y-4">
+              <div>
+                <div class="flex justify-between text-sm mb-1">
+                  <span>Processing Rate</span>
+                  <span x-text="stats ? ((stats.processed / stats.total_uploads) * 100).toFixed(1) + '%' : '...'"></span>
+                </div>
+                <progress class="progress progress-primary" :value="stats ? (stats.processed / stats.total_uploads) * 100 : 0" max="100"></progress>
+              </div>
+              <div>
+                <div class="flex justify-between text-sm mb-1">
+                  <span>Review Completion</span>
+                  <span x-text="stats ? ((stats.approved_suggestions + stats.rejected_suggestions) / stats.total_suggestions * 100).toFixed(1) + '%' : '...'"></span>
+                </div>
+                <progress class="progress progress-secondary" :value="stats ? ((stats.approved_suggestions + stats.rejected_suggestions) / stats.total_suggestions * 100) : 0" max="100"></progress>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+{% endblock %}

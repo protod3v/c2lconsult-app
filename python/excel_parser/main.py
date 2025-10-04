@@ -32,15 +32,20 @@ class ExcelParser:
         try:
             df = pd.read_excel(file_path, sheet_name=sheet_name)
             
-            # Convert DataFrame to list of dictionaries
+            # Convert DataFrame to list of dictionaries, handling NaN values
             records = df.to_dict(orient='records')
+            # Replace NaN with None for JSON serialization
+            for record in records:
+                for key, value in record.items():
+                    if pd.isna(value):
+                        record[key] = None
             
             return {
                 'sheet_name': sheet_name,
                 'total_rows': len(records),
                 'columns': list(df.columns),
                 'sample_rows': records[:10],  # First 10 rows as sample
-                'data_types': df.dtypes.to_dict()
+                'data_types': {col: str(dtype) if pd.isna(dtype) else str(dtype) for col, dtype in df.dtypes.to_dict().items()}
             }
         except Exception as e:
             self.logger.error(f"Error parsing sheet {sheet_name}: {e}")
