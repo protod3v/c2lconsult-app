@@ -1,20 +1,63 @@
-name: Deploy to DigitalOcean App Platform
+name: Deploy to Cloudflare Pages and DigitalOcean
 
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
+  workflow_dispatch:
 
 jobs:
-  build-and-deploy:
+  deploy_cloudflare_pages:
+    name: Deploy frontend to Cloudflare Pages
     runs-on: ubuntu-latest
+    if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.CLOUDFLARE_PAGES_PROJECT_NAME != '' }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Deploy to Cloudflare Pages
+        run: |
+          npx wrangler@3 pages deploy frontend/dist \
+            --project-name "$PROJECT_NAME" \
+            --branch "$BRANCH" \
+            --functions frontend/functions \
+            --commit-dirty=true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT_NAME: ${{ secrets.CLOUDFLARE_PAGES_PROJECT_NAME }}
+          BRANCH: ${{ github.ref_name }}
+
+  deploy_digitalocean:
+    name: Deploy backend services to DigitalOcean App Platform
+    runs-on: ubuntu-latest
+    if: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN != '' && secrets.DIGITALOCEAN_APP_ID != '' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Install doctl
         uses: digitalocean/action-doctl@v2
         with:
           token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
 
-      - name: Deploy to DigitalOcean
-        run: doctl apps create --spec deploy/do-app.yaml
+      - name: Validate DigitalOcean app spec
+        run: doctl apps spec validate do-app.yaml
+
+      - name: Deploy to DigitalOcean App Platform
+        run: doctl apps update ${{ secrets.DIGITALOCEAN_APP_ID }} --spec do-app.yaml

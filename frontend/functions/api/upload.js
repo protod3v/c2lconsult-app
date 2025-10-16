@@ -1,44 +1,67 @@
+const DEFAULT_BACKEND_BASE_URL = 'http://localhost:3000';
+
+const normalizeBaseUrl = (value) => {
+  if (!value) return DEFAULT_BACKEND_BASE_URL;
+  return value.endsWith('/') ? value.slice(0, -1) : value;
+};
+
 export async function onRequest(context) {
+  const { request, env } = context;
+
+  if (request.method !== 'POST') {
+    return new Response(
+      JSON.stringify({ success: false, message: 'Method not allowed' }),
+      {
+        status: 405,
+        headers: { 'Content-Type': 'application/json' },
+      },
+    );
+  }
+
   try {
-    const request = context.request;
     const formData = await request.formData();
     const file = formData.get('file');
 
     if (!file) {
-      return new Response(JSON.stringify({ success: false, message: 'No file uploaded.' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
+      return new Response(
+        JSON.stringify({ success: false, message: 'No file uploaded.' }),
+        {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      );
     }
 
-    // In a real scenario, you would forward this to your backend service.
-    // For now, we'll just return a success message.
-    //
-    // const backendUrl = 'YOUR_BACKEND_URL';
-    // const backendResponse = await fetch(backendUrl, {
-    //   method: 'POST',
-    //   body: formData,
-    // });
-    // const result = await backendResponse.json();
+    const backendBaseUrl = normalizeBaseUrl(
+      env?.BACKEND_API_BASE_URL || env?.API_BASE_URL,
+    );
 
-    const mockResult = {
-      success: true,
-      message: 'File uploaded and processed successfully.',
-      data: {
-        filename: file.name,
-        size: file.size,
-        type: file.type,
-      },
-    };
+    const backendResponse = await fetch(`${backendBaseUrl}/upload/excel`, {
+      method: 'POST',
+      body: formData,
+    });
 
-    return new Response(JSON.stringify(mockResult), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
+    const headers = new Headers(backendResponse.headers);
+    if (!headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+
+    return new Response(await backendResponse.text(), {
+      status: backendResponse.status,
+      headers,
     });
   } catch (error) {
-    return new Response(JSON.stringify({ success: false, message: 'An error occurred.', data: error.message }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    console.error('Upload proxy error:', error);
+    return new Response(
+      JSON.stringify({
+        success: false,
+        message: 'Failed to proxy upload to backend.',
+        error: error instanceof Error ? error.message : 'Unknown error',
+      }),
+      {
+        status: 502,
+        headers: { 'Content-Type': 'application/json' },
+      },
+    );
   }
 }

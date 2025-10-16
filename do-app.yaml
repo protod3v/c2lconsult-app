@@ -1,24 +1,5 @@
 name: c2lconsult
 services:
-- name: frontend
-  source_dir: frontend
-  environment_slug: node-js
-  build_command: bun install && bun run build
-  run_command: bun run preview
-  instance_count: 1
-  instance_size_slug: basic-xxs
-  github:
-    repo: emelleme/c2lbeta
-    branch: main
-    deploy_on_push: true
-  envs:
-  - key: VITE_API_URL
-    scope: RUN_AND_BUILD_TIME
-    value: http://elysia-backend:3000
-  - key: VITE_PYTHON_API_URL
-    scope: RUN_AND_BUILD_TIME
-    value: http://python-backend:8000
-
 - name: elysia-backend
   source_dir: backend
   environment_slug: node-js
@@ -26,10 +7,6 @@ services:
   run_command: bun run start
   instance_count: 1
   instance_size_slug: basic-xs
-  github:
-    repo: emelleme/c2lbeta
-    branch: main
-    deploy_on_push: true
   envs:
   - key: DATABASE_URL
     scope: RUN_AND_BUILD_TIME
@@ -37,7 +14,9 @@ services:
   - key: OPENROUTER_API_KEY
     scope: RUN_TIME
     value: $OPENROUTER_API_KEY
-
+  - key: PYTHON_SERVICE_URL
+    scope: RUN_AND_BUILD_TIME
+    value: http://python-backend:8000
 - name: python-backend
   source_dir: python
   environment_slug: python
@@ -45,10 +24,6 @@ services:
   run_command: uvicorn main:app --host 0.0.0.0 --port $PORT
   instance_count: 1
   instance_size_slug: basic-xs
-  github:
-    repo: emelleme/c2lbeta
-    branch: main
-    deploy_on_push: true
   envs:
   - key: DATABASE_URL
     scope: RUN_AND_BUILD_TIME
@@ -62,7 +37,6 @@ services:
   - key: DEEPSEEK_API_ENDPOINT
     scope: RUN_TIME
     value: $DEEPSEEK_API_ENDPOINT
-
 databases:
 - name: c2lconsult-db
   engine: PG

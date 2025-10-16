@@ -20,6 +20,7 @@ C2L Consult is a multi-service data transformation platform designed to convert 
 - Minimal JavaScript payload (Alpine.js vs React)
 - Fast build times with static site generation
 - Serverless function support for API proxying
+- Edge deployment via Cloudflare Pages for global performance
 - SEO-friendly pre-rendered HTML
 
 #### Legacy Frontend (frontend_old/)
@@ -160,7 +161,7 @@ Frontend (Alpine.js renders with Chart.js or similar)
 ## Service Communication
 
 ### Frontend → Backend
-- **Method**: Serverless functions as proxies
+- **Method**: Cloudflare Pages Functions acting as API proxies
 - **Auth**: API keys in environment variables
 - **CORS**: Configured for frontend domain
 - **Format**: JSON requests and responses
@@ -189,29 +190,33 @@ services:
   postgres:    localhost:5432   (PostgreSQL 15)
 ```
 
-### Production (DigitalOcean App Platform)
+### Production (Cloudflare Pages + DigitalOcean App Platform)
 
 ```
-┌─────────────────────────────────────┐
-│  App Platform                       │
-│  ├─ frontend (Static Site)          │
-│  │  └─ functions/ (Serverless)      │
-│  ├─ backend (Bun service)           │
-│  └─ python (Python service)         │
-└─────────────────────────────────────┘
-         ↓ (Private Network)
-┌─────────────────────────────────────┐
-│  Managed PostgreSQL                 │
-│  └─ SSL-enforced connections        │
-└─────────────────────────────────────┘
+┌──────────────────────────────────────┐
+│  Cloudflare Pages                     │
+│  ├─ Static assets (Eleventy build)    │
+│  └─ Functions/ (edge proxies)         │
+└───────────────┬──────────────────────┘
+                │ HTTPS (API calls)
+┌───────────────▼──────────────────────┐
+│  DigitalOcean App Platform            │
+│  ├─ elysia-backend (Bun service)      │
+│  └─ python-backend (FastAPI service)  │
+└───────────────┬──────────────────────┘
+                │ Private network
+┌───────────────▼──────────────────────┐
+│  Managed PostgreSQL (pgvector)        │
+│  └─ SSL-enforced connections          │
+└───────────────────────────────────────┘
 ```
 
 **Deployment Configuration:**
-- Defined in `do-app.yaml`
-- GitHub integration for automatic deployments
-- Environment variables managed via console
-- Health checks on all services
-- Automatic HTTPS certificates
+- Frontend deployed via Cloudflare Pages using `wrangler pages deploy`.
+- Backend services defined in `do-app.yaml` and updated with `doctl apps update`.
+- GitHub Actions workflow (`deploy.yml`) coordinates both deployments on pushes to `main`.
+- Environment variables managed in Cloudflare (edge functions) and DigitalOcean (services).
+- Automatic HTTPS certificates handled by Cloudflare and DigitalOcean respectively.
 
 ## Design Decisions
 
