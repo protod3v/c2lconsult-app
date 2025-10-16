@@ -2,6 +2,12 @@ import { Elysia, t } from 'elysia';
 import sql from '../utils/db';
 import type { RawIngest } from '../utils/db';
 
+const normalizeBaseUrl = (value?: string) =>
+  value ? value.replace(/\/$/, '') : undefined;
+
+const pythonServiceBaseUrl =
+  normalizeBaseUrl(process.env.PYTHON_SERVICE_URL) || 'http://localhost:8000';
+
 export const uploadRoutes = new Elysia({ prefix: '/upload' })
   // Upload Excel file endpoint
   .post('/excel', async ({ body, set }) => {
@@ -40,10 +46,13 @@ export const uploadRoutes = new Elysia({ prefix: '/upload' })
         const pythonFormData = new FormData();
         pythonFormData.append('file', new File([bytes], filename, { type: file.type }));
 
-        const pythonResponse = await fetch('http://localhost:8000/api/parse-excel', {
-          method: 'POST',
-          body: pythonFormData,
-        });
+        const pythonResponse = await fetch(
+          `${pythonServiceBaseUrl}/api/parse-excel`,
+          {
+            method: 'POST',
+            body: pythonFormData,
+          }
+        );
 
         if (pythonResponse.ok) {
           const parseResult = await pythonResponse.json();

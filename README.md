@@ -47,9 +47,10 @@ C2L Consult is an intelligent data transformation platform that converts fragmen
 - **Sentence Transformers** - Vector embeddings for similarity matching
 
 ### Infrastructure
-- Docker Compose for local multi-service orchestration
-- DigitalOcean App Platform for production deployment
+- Cloudflare Pages for production frontend hosting and edge functions
+- DigitalOcean App Platform for backend and data-processing services
 - DigitalOcean Managed PostgreSQL for production database
+- Docker Compose for local multi-service orchestration
 - Environment-based configuration for seamless dev/prod switching
 
 ## Project Structure
@@ -78,6 +79,24 @@ c2lconsult/
 ├── do-app.yaml           # DigitalOcean App Platform spec
 └── README.md             # This file
 ```
+
+## Deployment & CI/CD
+
+The repository ships with an automated deployment workflow defined in `.github/workflows/deploy.yml`. The pipeline runs on pushes to `main` (and can be triggered manually) to publish the edge-rendered frontend to Cloudflare and roll out backend updates on DigitalOcean.
+
+### Frontend (Cloudflare Pages)
+- Builds are produced from `frontend/` and deployed via `wrangler pages deploy`.
+- Pages Functions are sourced from `frontend/functions/` and proxy requests to the backend APIs.
+- Required GitHub secrets: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (with Pages write access), and `CLOUDFLARE_PAGES_PROJECT_NAME`.
+- Configure Cloudflare Pages environment variables so the functions know how to reach the APIs:
+  - `BACKEND_API_BASE_URL` — public URL for the Elysia backend (e.g., the DigitalOcean App domain).
+  - (Optional) `API_BASE_URL` — legacy fallback key the functions will also honour.
+
+### Backend (DigitalOcean App Platform)
+- The deployment spec lives in `do-app.yaml` (mirrored in `deploy/do-app.yaml`).
+- The workflow validates the spec and calls `doctl apps update $DIGITALOCEAN_APP_ID --spec do-app.yaml`.
+- Required GitHub secrets: `DIGITALOCEAN_ACCESS_TOKEN` and `DIGITALOCEAN_APP_ID`.
+- The spec wires `PYTHON_SERVICE_URL` so the Bun API can call the Python service, and expects database/API secrets (`DATABASE_URL`, `OPENROUTER_API_KEY`, `DEEPSEEK_*`) to be provided in App Platform settings.
 
 ## Environment Setup
 
